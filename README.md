@@ -15,7 +15,7 @@ sandbox on a schedule, and loads it into your warehouse.
 
 **Cursor:** copy `cursor/connector-kit.mdc` into your project's `.cursor/rules/`.
 
-**Both need** the Growth Nirvana MCP connected (MCP_URL_TBD) and `pip install aria-kit`.
+**Both need** the Growth Nirvana MCP connected at `https://mcp.growthnirvana.com/client/mcp` (in Claude: Settings → Connectors → Add custom connector; in Claude Code: `claude mcp add --transport http growth-nirvana https://mcp.growthnirvana.com/client/mcp`) and `pip install aria-kit`.
 
 Then ask: "Build a connector for <source> in Growth Nirvana."
 

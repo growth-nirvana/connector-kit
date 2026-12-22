@@ -14,9 +14,11 @@ builds, schedules, sandboxes and loads it into the account's warehouse. You neve
 
 ## Before you start
 
-1. **The Growth Nirvana MCP is connected** and you know the account: call `list_my_accounts`;
+1. **The Growth Nirvana MCP is connected at `https://mcp.growthnirvana.com/client/mcp`** (the builder
+   tools live there; the directory connector `/claude/mcp` doesn't have them) and you know the account: call `list_my_accounts`;
    if there is more than one and the person didn't say which, ask. Pass that `account_id` on
-   every tool call below.
+   every tool call below. If the `kit_*` tools answer `connector_kit_off`, the Connector Kit isn't on
+   for that account yet: tell the person to ask Growth Nirvana support to turn it on.
 2. **Read the guide once:** `get_guide("connector_kit")`. It is the reference for every field and
    tool; this skill is the workflow.
 3. **Install the Kit:** `pip install aria-kit` (Python 3.11+; a venv is fine).
@@ -62,30 +64,40 @@ every stream is right. Run each stream at least once.
 
 ### 3. Upload and test on Growth Nirvana
 
-1. `kit_create_draft(account_id, slug, display_name)` once; then
-   `kit_put_files(account_id, slug, files)` with `connector.yaml`, `connector.py`, any other `.py`
-   modules, `requirements.txt` if you used extra packages, and `logo.png` (base64). The result lists
-   `problems`; fix every one and put the files again.
-2. If the connector signs in: `kit_request_credential(account_id, slug)` returns a sign-in link.
-   Give it to the person; they type the key there, and it is sealed. Wait until they say done.
-3. `kit_run_test(account_id, slug, days, max_rows)`, then `kit_get_test` every few seconds until it is
-   `done` or `failed`. It runs in Growth Nirvana's sandbox, so it catches what your machine can't:
-   a host missing from `hosts`, a package missing from `requirements.txt`. Read `reason`, the log and
-   `requests.refused`, fix, put files, test again.
+Changes (create, put files, test, publish, rollback) answer with an **operation**
+(`{id, kind, status, reason, result, ...}`). Most finish within the call; if `status` is still
+`pending` or `running`, call `kit_get_operation(id)` every few seconds until it is `done` or `failed`.
+One change per draft at a time: a `busy` answer names the operation to wait for.
+
+1. `kit_create_draft(account_id, slug, display_name)` once (it starts from the Kit's starter files);
+   then `kit_put_files(account_id, slug, files)` with every file: `connector.yaml`, `connector.py`, any
+   other `.py` modules, `requirements.txt` if you used extra packages (`{name, content}`), and
+   `logo.png` (`{name, content_base64}`). Then `kit_validate(account_id, slug)`: fix every problem it
+   lists and put the files again. `kit_get_draft` shows the files, problems and versions.
+2. If the connector signs in: `kit_request_credential(account_id, slug)` returns a `signInUrl`
+   (shown once) and a `credentialId`. Give the link to the person; they type the key there, and it is
+   sealed. Wait until they say done.
+3. `kit_run_test(account_id, slug, days, max_rows, credential_id?)`, then `kit_get_test(account_id, id)`
+   every 10 seconds until it is `done` or `failed` (a build plus one run: a few minutes). It runs
+   in Growth Nirvana's sandbox, so it catches what your machine can't: a host missing from `hosts`
+   (`requests.refused`), a package missing from `requirements.txt`. Read `reason`, `log` and the
+   sample rows, fix, put files, test again. At most 20 test runs per draft a day.
 
 ### 4. Publish and connect
 
 1. Show the person what will publish (streams, hosts, sign-in) and get their yes.
-   `kit_publish(account_id, slug)`, then `kit_get_publish` until the build is `registered`.
-2. Connect it like any source: `create_connection` with the connector's key, then `start_sign_in`
-   (a link for the person), then `run_connection` once they've signed in. Check the run finished
-   and the rows are in the dataset (`get_connection`, then query the table).
+   `kit_publish(account_id, slug)`, then `kit_get_publish(account_id, id)` until `buildStatus` is
+   done and the version is `live`.
+2. Connect it like any source: `list_connection_sources` shows it (`custom: true`); `create_connection`
+   with its connector key, then `start_sign_in` if it signs in (a link for the person), then
+   `run_connection` once they've signed in and turned sync on. Check the run finished and the rows
+   are in the dataset (`get_connection`, then query the table).
 
 ### Changing a live connector
 
 Edit locally, validate, run, put files, test, publish again (a new version). Connections pick it up
-on their next run. `kit_versions` lists versions; `kit_rollback` (preview first, then confirm) puts
-an earlier one back.
+on their next run. `kit_versions` lists versions; `kit_rollback(slug, version)` shows what would
+change, and `kit_rollback(slug, version, confirm: true)` does it.
 
 ## Rules
 
