@@ -1,0 +1,7 @@
+{
+  "name": "connector-kit",
+  "version": "0.1.0",
+  "description": "Build a data connector for Growth Nirvana with the Connector Kit (aria-kit) and the Growth Nirvana MCP tools: write it, test it, publish it, connect it.",
+  "author": { "name": "Growth Nirvana" },
+  "keywords": ["growth-nirvana", "connector", "aria-kit", "etl", "bigquery"]
+}

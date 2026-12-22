@@ -1,0 +1,11 @@
+{
+  "name": "growth-nirvana-connector-kit",
+  "owner": { "name": "Growth Nirvana" },
+  "plugins": [
+    {
+      "name": "connector-kit",
+      "source": "./plugins/connector-kit",
+      "description": "Build a data connector for Growth Nirvana with the Connector Kit (aria-kit) and the Growth Nirvana MCP tools."
+    }
+  ]
+}
